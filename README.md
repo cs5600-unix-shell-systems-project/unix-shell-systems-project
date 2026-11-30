@@ -43,6 +43,40 @@ Batch mode. Submit jobs with a priority from 1 (low) to 3 (high), then run them 
 
 Use `run fifo` to run the same jobs in submission order. Type `exit` to quit.
 
+cd. Changes the shell's current working directory. With no argument it navigates to $HOME.
+
+    myshell> pwd
+    /home/pem2k/code/unix-shell-systems-project
+    myshell> cd src
+    myshell> pwd
+    /home/pem2k/code/unix-shell-systems-project/src
+
+Pipes. Chain commands with `|`, sending the first command's output into the next.
+
+    myshell> ls | wc -l
+    11
+
+Output Redirection. Send a command's output to a file instead of standard out with `>`.
+
+    myshell> ls -l > listing.txt
+
+Shell History. All commands are captured in a vector; the mapping is viewable with `!!`, and mapped commands can be rerun with `!x`
+
+    myshell> !!
+    0: pwd
+    1: cd src
+    2: pwd
+    3: ls -l | grep.c | wc -l
+    4: ls -l | grep.c | wc -l
+    5: ls -l | grep .c | wc -l
+    6: ls | grep .c | wc
+    7: ls -l | wc -l
+    8: ls | wc -l
+    9: ls -l > listing.txt
+    myshell> !2
+    myshell> pwd
+    /home/pem2k/code/unix-shell-systems-project/src
+
 ## Team Contribution Tracker
 
 [View Team Contribution Tracker](https://docs.google.com/spreadsheets/d/1VAaoLCXTdNVwtM9zk3o1P9Id3Qjeg_ShEKmaY1Y56eM/edit?usp=sharing)
@@ -53,6 +87,11 @@ Use `run fifo` to run the same jobs in submission order. Type `exit` to quit.
 - Changming Qiu
 - Parker McKillop: exempt from Sprint 2 by instructor accommodation
 - Rowan Lowden: no longer on the team
+
+## Sprint 3 Deliverables
+- [Base System](/src/)
+- [Benchmarks](/benchmarks/)
+- [AI Reflections](docs/ai-reflections.md)
 
 ## Sprint 2 Deliverables
 
