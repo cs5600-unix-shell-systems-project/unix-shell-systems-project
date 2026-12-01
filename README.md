@@ -41,7 +41,7 @@ Batch mode. Submit jobs with a priority from 1 (low) to 3 (high), then run them 
     myshell> submit 3 echo high
     myshell> run priority
 
-Use `run fifo` to run the same jobs in submission order. Type `exit` to quit.
+Use `run fifo` to run the same jobs in submission order. Type `exit` to quit. Jobs must be resubmitted before running a new scheduling policy.
 
 cd. Changes the shell's current working directory. With no argument it navigates to $HOME.
 
@@ -53,8 +53,8 @@ cd. Changes the shell's current working directory. With no argument it navigates
 
 Pipes. Chain commands with `|`, sending the first command's output into the next.
 
-    myshell> ls | wc -l
-    11
+    myshell> seq 1 100 | grep 5 | wc -l
+    19
 
 Output Redirection. Send a command's output to a file instead of standard out with `>`.
 
@@ -92,7 +92,8 @@ Shell History. All commands are captured in a vector; the mapping is viewable wi
 - [Base System](/src/)
 - [Benchmarks](/benchmarks/)
 - [AI Reflections](docs/ai-reflections.md)
-
+- [LaTeX Paper Source](https://www.overleaf.com/project/6afe00f49c03a7b5c67988fb/share#8fe9ec80cc3fc6e905ff3191dc51e83e73129d0f50e4d98d)
+- [Sprint 3 Draft](docs/sprint_3_draft.pdf)
 ## Sprint 2 Deliverables
 
 - [Annotated Bibliography](docs/bibliography.md), with the Research Extension Update at the top
