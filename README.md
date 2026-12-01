@@ -92,8 +92,8 @@ Shell History. All commands are captured in a vector; the mapping is viewable wi
 - [Base System](/src/)
 - [Benchmarks](/benchmarks/)
 - [AI Reflections](docs/ai-reflections.md)
-- [LaTeX Paper Source](https://www.overleaf.com/project/6afe00f49c03a7b5c67988fb/share#8fe9ec80cc3fc6e905ff3191dc51e83e73129d0f50e4d98d)
-- [Sprint 3 Draft](docs/sprint_3_draft.pdf)
+- [LaTeX Paper Source](docs/paper-draft.tex)
+- [Sprint 3 Draft](docs/paper-draft.pdf)
 ## Sprint 2 Deliverables
 
 - [Annotated Bibliography](docs/bibliography.md), with the Research Extension Update at the top
