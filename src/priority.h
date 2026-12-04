@@ -1,6 +1,6 @@
 // priority.h
 // Declares the priority scheduler interface.
-// For Sprint 2 this is a skeleton. The real binary heap comes in Sprint 3.
+// The queue is a binary max-heap. See priority.c for the details.
 
 #ifndef PRIORITY_H
 #define PRIORITY_H
@@ -11,8 +11,7 @@
 #define MAX_PRIORITY_JOBS 128
 
 // A priority queue of jobs.
-// For now it stores jobs in a plain array.
-// Sprint 3 will replace the internals with a real binary heap.
+// The array holds a binary max-heap. The best job is always at index 0.
 typedef struct {
     Job jobs[MAX_PRIORITY_JOBS];   // Storage for the jobs.
     int count;                     // How many jobs are in the queue now.

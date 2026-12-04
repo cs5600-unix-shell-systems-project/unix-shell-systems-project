@@ -27,6 +27,8 @@ test:
 	/tmp/test_pipe_error
 	$(CC) $(CFLAGS) -Wl,--wrap=fork -o /tmp/test_fork_error tests/test_fork_error.c src/executor.c
 	/tmp/test_fork_error
+	$(CC) $(CFLAGS) -o /tmp/test_priority tests/test_priority.c src/priority.c
+	/tmp/test_priority
 
 clean:
 	rm -f $(TARGET) $(DEMO_TARGET)
