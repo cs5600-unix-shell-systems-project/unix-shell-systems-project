@@ -108,12 +108,15 @@ Job priority_dequeue(PriorityQueue *queue) {
     // Step 1: the best job is always at the root.
     Job best_job = queue->jobs[0];
 
-    // Step 2: move the last job to the root, and shrink the heap.
-    queue->jobs[0] = queue->jobs[queue->count - 1];
+    // Step 2: shrink the heap by one.
     queue->count = queue->count - 1;
 
-    // Step 3: move the new root down to its correct place.
+    // Step 3: if jobs remain, move the last job to the root,
+    // then move it down to its correct place.
+    // When the queue is now empty, we skip the move.
+    // Otherwise jobs[0] would be copied onto itself, which Valgrind reports.
     if (queue->count > 0) {
+        queue->jobs[0] = queue->jobs[queue->count];
         sift_down(queue, 0);
     }
 
