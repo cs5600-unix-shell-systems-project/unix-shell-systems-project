@@ -41,3 +41,33 @@ One challenge was extending our initial two-command pipeline implementation to s
 I also used AI to help organize technical explanations and improve the structure of my sections in our IEEE paper. I checked the references and verified the final formatting in Overleaf.
 
 The main lesson I learned was that AI can be useful for understanding unfamiliar concepts and troubleshooting, but its suggestions still need to be checked against project requirements and actual test results.
+
+# Sprint 4 - Cumulative AI Reflection
+
+## Zihan Guo
+
+Throughout this project, I used ChatGPT to assist with learning, system design, implementation, debugging, testing, and technical writing. As the project progressed, I became more aware of both the benefits and limitations of AI-assisted software development.
+
+Sprint 1 focused on project planning, exploring existing UNIX shells, defining our research objectives, and designing the initial system architecture. This planning stage established the foundation for our later implementation.
+
+During Sprint 2, ChatGPT helped me understand UNIX process management and develop the interactive shell. It provided explanations, code suggestions, and implementation steps for the REPL, command parsing, and process execution using `fork()`, `execvp()`, and `waitpid()`. It also helped me integrate batch job submission with the FIFO and priority schedulers. I verified the implementation through compilation, functional testing, and AddressSanitizer.
+
+During Sprint 3, I used ChatGPT to help implement output redirection and extend our pipeline from two commands to multiple stages. Understanding how file descriptors and child processes interact was particularly challenging. AI helped me break down these problems and identify test cases. I ran functional and regression tests to verify the implementation rather than relying only on AI-generated explanations.
+
+During Sprint 4, I used ChatGPT to improve technical writing, understand the binary heap implementation, generate updated PlantUML sequence diagrams, and integrate them into our IEEE paper. However, some AI suggestions did not work as expected. For example, the initial LaTeX code separated appendix headings from their figures, creating unnecessary pages. I checked the compiled document and worked through the problem until the layout was corrected.
+
+My biggest lesson is that AI can improve development efficiency, but it cannot replace independent technical judgment. Earlier in the project, I relied more heavily on AI for implementation guidance. Over time, I learned to evaluate its suggestions against actual source code, terminal output, test results, and project requirements. In future projects, I would continue using AI as a development assistant while verifying its output incrementally and maintaining responsibility for the final implementation.
+
+## Changming Qiu
+
+Looking back over four sprints, my use of Claude moved from explanation, to generation, to verification.
+
+In Sprint 1, I mainly used it to understand the syllabus, compare project options, and learn the Git and SSH workflow. In Sprint 2, it explained fork, execvp, and waitpid, and it helped me write the schedulers and the workload generator step by step. In Sprint 3, it drafted most of the benchmark rig and my paper sections, while I ran every script and checked every number. By Sprint 4, I used it less to produce code and more to question our design. When we traced how the rig fed jobs to the shell, Claude found that our Sprint 3 baseline never used the scheduler. It only ran batch lines in file order. So we added a separate fifo group, and now fifo and priority differ only in the policy.
+
+What worked best was asking AI to check claims against real data. It helped me build a zero-overhead model, and our measured overhead matched its prediction within a few milliseconds. It also confirmed that the new heap returns jobs in exactly the same order as the old linear scan.
+
+What did not work was trusting its first answer. In Sprint 3, it claimed linear growth that our numbers did not show, and I had to correct it. In Sprint 4, the heap code it wrote passed every unit test, but Zihan's Valgrind run still found a self-copy in the dequeue function. Tests alone did not catch it.
+
+If I started again, I would ask AI much earlier to explain what each experiment actually measures, before we collect any data. I would also run Valgrind on my own code before I open a pull request, instead of relying on a teammate to find the problem.
+
+My main lesson is that AI makes me faster, but only my own understanding makes the work correct. I can only defend code and results that I can explain without the tool.
