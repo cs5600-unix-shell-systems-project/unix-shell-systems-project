@@ -1,0 +1,118 @@
+@startuml
+
+title Diagram 3 - Binary Heap Priority-Based Batch Scheduling
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 14
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #E8EDF5
+skinparam ParticipantBorderColor #526780
+skinparam ArrowColor #344054
+skinparam NoteBackgroundColor #FFF8DC
+skinparam NoteBorderColor #B8A56A
+skinparam LifeLineBorderColor #98A2B3
+
+hide footbox
+
+actor User
+participant "UNIX Shell\n(shell.c)" as Shell
+participant "Pending Jobs\n(pending_jobs[])" as Pending
+participant "Binary Max Heap\n(priority.c)" as Heap
+participant "Executor\n(executor.c)" as Executor
+participant "Child Process" as Child
+
+== Job Submission ==
+
+loop For each submitted job
+    User -> Shell : submit priority command
+    Shell -> Shell : Validate input and assign Job ID
+    Shell -> Pending : Store job and submission order
+    Pending --> Shell : Job stored
+    Shell --> User : Job submitted
+end
+
+note over Pending
+    Maximum 128 pending jobs.
+    Jobs are not inserted into
+    the heap during submission.
+end note
+
+== Priority Queue Construction ==
+
+User -> Shell : run priority
+Shell -> Shell : run_priority_jobs()
+Shell -> Heap : priority_init()
+
+group Sprint 4 Research Extension
+    loop For each pending job
+        Shell -> Pending : Retrieve job
+        Pending --> Shell : Job
+        Shell -> Heap : priority_enqueue(job)
+        Heap -> Heap : Append job to heap
+        Heap -> Heap : sift_up()
+        Heap --> Shell : Enqueue successful
+    end
+end
+
+note over Heap
+    Higher priority runs first.
+    Equal priority: earlier submission first.
+    Enqueue: O(log n)
+    Dequeue: O(log n)
+end note
+
+== Non-Preemptive Batch Execution ==
+
+loop While priority queue is not empty
+    Shell -> Heap : priority_is_empty()
+    Heap --> Shell : False
+
+    group Sprint 4 Heap-Based Selection
+        Shell -> Heap : priority_dequeue()
+        Heap -> Heap : Save root job
+        Heap -> Heap : Move last job to root
+        Heap -> Heap : Decrease queue count
+        opt Heap is not empty
+            Heap -> Heap : sift_down()
+        end
+        Heap --> Shell : Highest-priority job
+    end
+
+    Shell -> Executor : run_job(&job)
+    Executor -> Child : fork()
+
+    par Parent process
+        Executor -> Executor : waitpid(child_pid)
+    else Child process
+        Child -> Child : execvp(command, args)
+        Child -> Child : Execute program and exit
+    end
+
+    Child --> Executor : Process termination
+    Executor --> Shell : Exit status
+    Shell --> User : Job finished with status
+end
+
+Shell -> Heap : priority_is_empty()
+Heap --> Shell : True
+Shell -> Shell : pending_count = 0
+
+note over Shell, Child
+    Jobs execute sequentially.
+    The next job starts only after
+    the previous job completes.
+end note
+
+== Experimental Measurement ==
+
+note over Shell, Child
+    Benchmark timing is external to the shell.
+    job.sh records job start and end timestamps.
+    Benchmark scripts compute waiting time,
+    turnaround time, and total batch time.
+    FIFO provides the baseline comparison.
+end note
+
+@enduml
