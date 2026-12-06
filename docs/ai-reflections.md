@@ -41,3 +41,19 @@ One challenge was extending our initial two-command pipeline implementation to s
 I also used AI to help organize technical explanations and improve the structure of my sections in our IEEE paper. I checked the references and verified the final formatting in Overleaf.
 
 The main lesson I learned was that AI can be useful for understanding unfamiliar concepts and troubleshooting, but its suggestions still need to be checked against project requirements and actual test results.
+
+# Sprint 4 - Cumulative AI Reflection
+
+## Zihan Guo
+
+Throughout this project, I used ChatGPT to assist with learning, system design, implementation, debugging, testing, and technical writing. As the project progressed, I became more aware of both the benefits and limitations of AI-assisted software development.
+
+Sprint 1 focused on project planning, exploring existing UNIX shells, defining our research objectives, and designing the initial system architecture. This planning stage established the foundation for our later implementation.
+
+During Sprint 2, ChatGPT helped me understand UNIX process management and develop the interactive shell. It provided explanations, code suggestions, and implementation steps for the REPL, command parsing, and process execution using `fork()`, `execvp()`, and `waitpid()`. It also helped me integrate batch job submission with the FIFO and priority schedulers. I verified the implementation through compilation, functional testing, and AddressSanitizer.
+
+During Sprint 3, I used ChatGPT to help implement output redirection and extend our pipeline from two commands to multiple stages. Understanding how file descriptors and child processes interact was particularly challenging. AI helped me break down these problems and identify test cases. I ran functional and regression tests to verify the implementation rather than relying only on AI-generated explanations.
+
+During Sprint 4, I used ChatGPT to improve technical writing, understand the binary heap implementation, generate updated PlantUML sequence diagrams, and integrate them into our IEEE paper. However, some AI suggestions did not work as expected. For example, the initial LaTeX code separated appendix headings from their figures, creating unnecessary pages. I checked the compiled document and worked through the problem until the layout was corrected.
+
+My biggest lesson is that AI can improve development efficiency, but it cannot replace independent technical judgment. Earlier in the project, I relied more heavily on AI for implementation guidance. Over time, I learned to evaluate its suggestions against actual source code, terminal output, test results, and project requirements. In future projects, I would continue using AI as a development assistant while verifying its output incrementally and maintaining responsibility for the final implementation.
