@@ -72,9 +72,9 @@ loop While priority queue is not empty
     group Sprint 4 Heap-Based Selection
         Shell -> Heap : priority_dequeue()
         Heap -> Heap : Save root job
-        Heap -> Heap : Move last job to root
         Heap -> Heap : Decrease queue count
         opt Heap is not empty
+            Heap -> Heap : Move last job to root
             Heap -> Heap : sift_down()
         end
         Heap --> Shell : Highest-priority job
@@ -112,7 +112,10 @@ note over Shell, Child
     job.sh records job start and end timestamps.
     Benchmark scripts compute waiting time,
     turnaround time, and total batch time.
-    FIFO provides the baseline comparison.
+    Three experiment groups:
+    Sprint 3 direct-execution baseline,
+    FIFO batch scheduling, and heap priority.
+    Primary comparison: FIFO vs. priority.
 end note
 
 @enduml
