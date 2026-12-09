@@ -1,0 +1,111 @@
+@startuml
+
+title Diagram 1 - Basic Command Execution
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 14
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #E8EDF5
+skinparam ParticipantBorderColor #526780
+skinparam ArrowColor #344054
+skinparam NoteBackgroundColor #FFF8DC
+skinparam NoteBorderColor #B8A56A
+skinparam LifeLineBorderColor #98A2B3
+
+hide footbox
+
+actor User
+participant "UNIX Shell\n(shell.c)" as Shell
+participant "Executor\n(executor.c)" as Executor
+participant "Linux Kernel" as Kernel
+participant "Child Process" as Child
+
+== Command Input and Parsing ==
+
+User -> Shell : Enter external command
+Shell -> Shell : Read input and parse arguments
+Shell -> Shell : Prepare Job structure
+Shell -> Executor : run_job(&job)
+
+== Job Validation ==
+
+alt Invalid job or missing command
+    Executor -> Executor : Print error to stderr
+    Executor --> Shell : Return -1
+else Valid job
+
+    == Process Creation ==
+
+    Executor -> Kernel : fork()
+
+    alt fork() fails
+        Kernel --> Executor : Return -1
+        Executor -> Executor : perror("fork")
+        Executor --> Shell : Return -1
+    else fork() succeeds
+        Kernel --> Executor : Return child PID
+        Kernel -> Child : Create child process
+
+        == Process Execution and Waiting ==
+
+        par Parent process
+            Executor -> Kernel : waitpid(pid, &status, 0)
+
+            loop Interrupted by EINTR
+                Kernel --> Executor : Return -1, errno = EINTR
+                Executor -> Kernel : Retry waitpid()
+            end
+
+        else Child process
+            Child -> Kernel : execvp(command, argv)
+
+            alt execvp() succeeds
+                Kernel -> Child : Replace process image
+                Child -> Child : Execute requested program
+                Child -> Kernel : Process termination
+            else execvp() fails
+                Kernel --> Child : Return error
+                Child -> Child : perror("execvp")
+                Child -> Kernel : _exit(127 or 126)
+            end
+        end
+
+        == Exit Status Handling ==
+
+        alt waitpid() fails
+            Kernel --> Executor : Return -1
+            Executor -> Executor : perror("waitpid")
+            Executor --> Shell : Return -1
+        else Child collected successfully
+            Kernel --> Executor : Child status
+
+            alt WIFEXITED(status)
+                Executor --> Shell : WEXITSTATUS(status)
+            else WIFSIGNALED(status)
+                Executor --> Shell : 128 + WTERMSIG(status)
+            else Other status
+                Executor --> Shell : Return -1
+            end
+        end
+    end
+end
+
+note over Executor, Child
+    Exit code 127: execvp fails with ENOENT.
+    Exit code 126: other execution failure.
+    Parent waits for child completion.
+end note
+
+== Return to Interactive Shell ==
+
+Shell --> User : Display next shell prompt
+
+note over Shell
+    The REPL continues accepting commands.
+    Built-in commands, pipelines, and output
+    redirection use separate execution paths.
+end note
+
+@enduml

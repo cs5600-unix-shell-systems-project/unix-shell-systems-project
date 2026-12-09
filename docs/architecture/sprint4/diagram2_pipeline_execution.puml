@@ -1,0 +1,165 @@
+@startuml
+
+title Diagram 2 - Multi-stage Pipeline Execution
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 14
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #E8EDF5
+skinparam ParticipantBorderColor #526780
+skinparam ArrowColor #344054
+skinparam NoteBackgroundColor #FFF8DC
+skinparam NoteBorderColor #B8A56A
+skinparam LifeLineBorderColor #98A2B3
+
+hide footbox
+
+actor User
+participant "UNIX Shell\n(shell.c)" as Shell
+participant "Executor\n(executor.c)" as Executor
+participant "Linux Kernel" as Kernel
+participant "Child Process i" as Child
+participant "Output File" as File
+
+== Pipeline Input and Validation ==
+
+User -> Shell : Enter pipeline command
+Shell -> Shell : Parse commands and pipe operators
+Shell -> Shell : Prepare Job array and output file
+Shell -> Executor : run_pipeline(jobs, job_count, output_file)
+
+alt Invalid arguments or empty command
+    Executor -> Executor : Print error to stderr
+    Executor --> Shell : Return -1
+else Valid pipeline
+
+    Executor -> Executor : Initialize PID array and state
+    Executor -> Executor : fflush(stdout)
+
+    == Pipeline Construction ==
+
+    loop For each pipeline stage until failure or completion
+
+        opt Not the final stage
+            Executor -> Kernel : pipe(pipefd)
+            Kernel --> Executor : Pipe descriptors or error
+        end
+
+        alt pipe() fails
+            Executor -> Executor : Set failed = 1 and break
+        else Pipe available or not required
+
+            Executor -> Kernel : fork()
+
+            alt fork() fails
+                Kernel --> Executor : Return -1
+                Executor -> Kernel : Close current pipe descriptors
+                Executor -> Executor : Set failed = 1 and break
+            else fork() succeeds
+                Kernel --> Executor : Return child PID
+                Kernel -> Child : Create child process
+
+                par Parent process
+
+                    Executor -> Executor : Store PID and increment started
+                    Executor -> Kernel : Close previous read end
+                    Executor -> Kernel : Close current write end
+                    Executor -> Executor : Keep current read end for next stage
+
+                else Child process
+
+                    opt Previous read end exists
+                        Child -> Kernel : dup2(previous_read, STDIN_FILENO)
+                    end
+
+                    opt Current write end exists
+                        Child -> Kernel : dup2(pipefd[1], STDOUT_FILENO)
+                    end
+
+                    Child -> Kernel : Close unused pipe descriptors
+
+                    opt Final stage with output redirection
+                        Child -> Kernel : open(output_file)
+                        Kernel -> File : Create or truncate file
+                        Kernel --> Child : File descriptor or error
+                        Child -> Kernel : dup2(fd, STDOUT_FILENO)
+                        Child -> Kernel : close(fd)
+                    end
+
+                    Child -> Child : execvp(command, argv)
+
+                    note right of Child
+                        Setup failure: exit 1.
+                        execvp failure:
+                        ENOENT: exit 127.
+                        Other errors: exit 126.
+                    end note
+
+                end
+            end
+        end
+    end
+
+    note over Executor, Child
+        Pipeline stages can execute concurrently.
+        The parent launches the next stage without
+        waiting for the current child to finish.
+    end note
+
+    Executor -> Kernel : Close remaining read end if open
+
+    == Failure Recovery ==
+
+    opt Pipe or fork creation failed
+        loop For every started child
+            Executor -> Kernel : kill(pid, SIGTERM)
+            Kernel -> Child : Deliver SIGTERM if successful
+        end
+    end
+
+    == Process Waiting and Status Collection ==
+
+    loop For every started child
+        Executor -> Kernel : waitpid(pid, &status, 0)
+
+        loop Interrupted by EINTR
+            Kernel --> Executor : Return -1, errno = EINTR
+            Executor -> Kernel : Retry waitpid()
+        end
+
+        alt waitpid() fails
+            Kernel --> Executor : Return -1
+            Executor -> Executor : Set failed = 1
+        else Child collected successfully
+            Kernel --> Executor : Child status
+
+            opt Final pipeline stage
+                Executor -> Executor : Save last_status
+            end
+        end
+    end
+
+    == Return Status ==
+
+    alt Pipeline infrastructure failure
+        Executor --> Shell : Return -1
+    else Final stage exited normally
+        Executor --> Shell : WEXITSTATUS(last_status)
+    else Final stage terminated by signal
+        Executor --> Shell : 128 + WTERMSIG(last_status)
+    else Other status
+        Executor --> Shell : Return -1
+    end
+end
+
+Shell --> User : Display next shell prompt
+
+note over Shell, Child
+    All started children are waited on.
+    The final stage determines the pipeline
+    exit status when no infrastructure error occurs.
+end note
+
+@enduml
