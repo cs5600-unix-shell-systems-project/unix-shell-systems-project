@@ -213,8 +213,9 @@ The one-minute load average stayed below 0.2 during these runs.
 
 Each job starts two \texttt{date} processes and one \texttt{sleep} process.
 This adds a few milliseconds to every job.
-The overhead is the same for every job and for all experiment groups.
-It therefore shifts the absolute values but does not bias the comparison between groups.
+All experiment groups run the same wrapper script, so this measurement cost is the same in every group.
+The total overhead per job still differs slightly between the baseline and the other groups, as Section~\ref{sec:analysis} discusses.
+The fifo and priority groups share the same submit path, so this overhead does not bias the comparison between them.
 
 \subsection{Theoretical Model}
 
@@ -384,10 +385,13 @@ Execution order plus a fixed per-job cost therefore explains our data almost com
 
 \subsection{Cost of the Binary Heap}
 
-The heap brings no measurable gain at our scale.
-A 100-job batch needs at most about two thousand heap comparisons, which take microseconds, while each job costs about 5.3 milliseconds for process creation and timestamps.
-The heap also returns the same order as the linear scan, so it cannot change any waiting time.
-This negative result shows that process costs, not queue operations, dominate a user-space batch scheduler.
+We did not run a separate linear-scan priority group, so our data cannot measure the effect of the heap directly.
+Two facts still bound this effect.
+First, the heap returns the same order as the linear scan, so it cannot change any waiting time.
+Second, a 100-job batch needs at most about two thousand heap comparisons, which take microseconds.
+In contrast, the measured overhead is 5.0 to 5.4 milliseconds per job, and the total batch time varies by up to about 3 milliseconds between trials.
+Any time the heap saves is therefore far below what our measurements can resolve.
+This suggests that process costs, not queue operations, dominate a user-space batch scheduler.
 
 \subsection{Baseline Against FIFO}
 
