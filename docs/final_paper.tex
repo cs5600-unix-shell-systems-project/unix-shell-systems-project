@@ -1,0 +1,493 @@
+\documentclass[conference]{IEEEtran}
+% \IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage[hyphens]{url}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+%pliots
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{UNIX Shell with Priority-Based Batch Scheduling}
+
+\author{\IEEEauthorblockN{Zihan Guo}
+\IEEEauthorblockA{\textit{Khoury College} \\
+\textit{Northeastern University}\\
+guo.z@northeastern.edu}
+\and
+\IEEEauthorblockN{Parker McKillop}
+\IEEEauthorblockA{\textit{Khoury College} \\
+\textit{Northeastern University}\\
+mckillop.p@northeastern.edu}
+\and
+\IEEEauthorblockN{Changming Qiu}
+\IEEEauthorblockA{\textit{Khoury College} \\
+\textit{Northeastern University}\\
+qiu.c@northeastern.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+We implemented a UNIX shell in C to test how batch scheduling affects job waiting time. The shell supports interactive command execution, pipelines, output redirection, and batch execution under two policies. First in, first out (FIFO) runs jobs in submission order. Priority scheduling runs jobs from highest to lowest priority across three levels. We measured waiting time, turnaround time, and total batch time for workloads of 10, 50, and 100 jobs, with five trials for each policy at each size. In the 100 job workload, high priority jobs waited 65\% less on average under priority scheduling than under FIFO, while low priority jobs waited 74\% longer. Average waiting time across all 100 jobs fell by only 3\%, and mean total batch time was 29.94 seconds under both policies. The penalty for low priority jobs grew with batch size. Their average wait was 46\% longer under priority scheduling than under FIFO at 10 jobs and 74\% longer at 100 jobs.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Batch scheduling, first in first out (FIFO), priority scheduling, Unix Shell, waiting time, turnaround time
+\end{IEEEkeywords}
+
+\section{Introduction}
+A UNIX shell interprets user commands and uses operating system interfaces to launch programs, connect them through pipes, and redirect their output. When several commands are submitted as a batch, the shell can also decide the order in which they run. Consider an urgent job submitted near the end of a batch. Under FIFO, it waits for every job ahead of it. A priority scheduler can start it sooner, but each job it passes must then wait for the urgent job to finish. Total batch time alone does not reveal much about this trade off.
+
+To study how execution order affects waiting time, we built a UNIX shell in C that supports interactive commands, pipelines, output redirection, and batch execution. The batch scheduler runs one job to completion before starting the next. Under FIFO, it selects jobs in submission order. Under strict priority scheduling, it selects the highest priority waiting job and uses submission order to break ties. Both policies use the same code to launch each job, allowing us to compare their effects on identical workloads.
+
+Our primary research question is how much priority scheduling reduces the average waiting time of high priority jobs compared with FIFO and how much longer low priority jobs wait as a result. We also examine how the two policies affect job turnaround time and total batch time as batch size increases. Across all three workloads, high priority jobs waited less under priority scheduling. The increase in waiting time for low priority jobs was greatest in the largest batch, even though both policies finished that batch in nearly the same amount of time.
+
+
+
+
+\section{Related Work}
+
+\subsection{Shell Design}
+
+The UNIX shell provides a command-line interface between users and the operating system. Bourne's original UNIX shell established a command execution model supporting external programs, pipelines, and input/output redirection \cite{bourne}. Modern shells such as GNU Bash extend this model with more advanced command processing and execution mechanisms \cite{bashexec}.
+
+At the operating-system level, shell execution relies on UNIX process-management interfaces. A shell typically uses \texttt{fork()} to create a child process, \texttt{execvp()} to execute a program, and \texttt{waitpid()} to collect its exit status \cite{forkexec,tlpi}. Pipes and file-descriptor operations, including \texttt{pipe()} and \texttt{dup2()}, enable communication between processes and output redirection \cite{tlpi,apue}.
+
+Our project adopts these established UNIX mechanisms while maintaining a lightweight implementation. Rather than reproducing all the features of a general-purpose shell, we focus on integrating command execution, multi-stage pipelines, output redirection, and batch scheduling within a single user-space program.
+
+\subsection{Process Creation and Control}
+
+Kerrisk describes the process life cycle underlying UNIX program execution, including process creation, program replacement, and termination \cite{tlpi}. Stevens and Rago further discuss process groups, sessions, and job control, which enable shells to manage foreground and background jobs \cite{apue}.
+
+Although our shell does not implement full job control, each batch job follows a consistent execution life cycle: process creation, program execution, and collection of its exit status before the next job begins. Process creation and program loading introduce overhead beyond the workload itself. This overhead affects batch completion time and the waiting times of subsequent jobs under both FIFO and priority scheduling.
+
+\subsection{Scheduling Policies and Their Trade-offs}
+
+Scheduling policies distribute waiting time differently across jobs. Classical approaches, including FIFO, shortest job first, and strict priority scheduling, involve trade-offs between response time and fairness \cite{ostep}. Strict priority scheduling favors higher-priority jobs but may cause starvation when higher-priority work continues to arrive. Periodic priority boosting is one approach to mitigating starvation \cite{ostep}. Community discussions also identify priority aging, which gradually increases the effective priority of waiting jobs, as a potential solution to starvation \cite{starvation}.
+
+Alternative approaches attempt to balance priority and fairness. Waldspurger and Weihl proposed lottery scheduling, in which resources are allocated probabilistically according to the number of tickets assigned to each job \cite{lottery}. This provides a mechanism for proportional resource sharing. At cluster scale, Google's Borg uses job priorities and allows higher-priority production jobs to preempt lower-priority workloads \cite{borg}.
+
+Our scheduler uses strict, non-preemptive priority scheduling. Since all jobs in an experimental batch are submitted before execution begins, every job eventually executes, assuming that preceding jobs terminate. Our evaluation therefore focuses on the waiting-time trade-off between high- and low-priority jobs rather than indefinite starvation. Priority aging remains a possible direction for future work.
+
+Scheduling efficiency also depends on the underlying queue data structure. An unordered array supports insertion in $O(1)$ time but requires $O(n)$ time to remove the highest-priority job. A fixed-capacity binary heap supports both insertion and removal in $O(\log n)$ worst-case time. The bheap library provides an example of a binary heap implementation in C \cite{bheap}.
+
+The Linux real-time scheduler uses an alternative approach based on per-priority queues and a bitmap of non-empty priority levels, enabling efficient selection of the highest-priority runnable task \cite{linuxrt}. The FIFO policy within a priority level provides a useful comparison with our submission-order tie-breaking rule, although Linux also supports round-robin scheduling for real-time tasks.
+
+These approaches motivate our research extension, which replaces the original linear-scan priority queue with a binary heap while preserving the scheduling policy. For a batch of $n$ jobs, this reduces the worst-case complexity of total queue operations from $O(n^2)$ to $O(n\log n)$, excluding process execution costs. Whether this theoretical improvement produces a measurable performance benefit depends on process execution overhead and workload size.
+
+\subsection{User-Space and Pluggable Scheduling}
+
+Recent scheduling systems emphasize the separation of scheduling mechanisms from scheduling policies. ghOSt delegates Linux scheduling decisions to user-space agents, enabling flexible scheduling policies with low overhead \cite{ghost}. Corbet describes the proposed extensible scheduler class, sched\_ext, which allows scheduling policies to be implemented using BPF programs \cite{schedext}.
+
+Our project applies a similar separation of mechanism and policy at a smaller scale. The shell's process execution mechanism remains unchanged, while the batch scheduler determines the order in which jobs are launched. Unlike ghOSt and sched\_ext, our implementation does not modify or replace the operating system's CPU scheduler. Once a job begins execution, its CPU scheduling remains under the control of the Linux kernel.
+
+This separation allows us to compare scheduling policies and queue implementations while preserving the underlying shell execution mechanism.
+
+\section{System Design}
+
+\subsection{Shell Architecture}
+
+Our system is implemented as a user-space UNIX shell in C. The shell uses a read-evaluate-print loop (REPL) to read user commands, parse their arguments, and execute the requested operations. The implementation separates command parsing in \texttt{shell.c} from process execution in \texttt{executor.c}. This separation allows the shell to handle interactive commands and batch jobs through a common execution interface. The complete source code, benchmarking scripts, and experimental data are available in our project repository \cite{projectrepo}.
+
+For external commands, the executor creates a child process using \texttt{fork()} and runs the requested program using \texttt{execvp()}. The parent process uses \texttt{waitpid()} to wait for completion and collect the exit status. Built-in commands such as \texttt{cd} are handled directly by the shell because changing directories in a child process would not update the shell's working directory \cite{tlpi,apue}. The detailed command execution sequence is illustrated in Fig.~\ref{fig:basic-command} in Appendix~\ref{app:basic-command}.
+
+The shell also supports multi-stage pipelines and output redirection. For a pipeline containing multiple commands, the executor creates child processes and connects adjacent stages using \texttt{pipe()} and \texttt{dup2()}. Each process closes unused pipe descriptors, while the parent waits for the child processes to finish. Output redirection uses \texttt{open()} and \texttt{dup2()} to send the final command's standard output to a file. These mechanisms allow commands to exchange data without modifying the programs themselves \cite{apue}. The multi-stage pipeline execution sequence is illustrated in Fig.~\ref{fig:pipeline} in Appendix~\ref{app:pipeline}.
+
+The batch scheduling interface is integrated into the same command loop. Users submit jobs with \texttt{submit}, specifying a priority and an external command, and execute queued jobs using \texttt{run fifo} or \texttt{run priority}. The scheduler determines the execution order, while the executor performs process creation and execution. This design keeps scheduling decisions separate from the underlying UNIX process-management mechanisms. The Sprint 4 binary heap scheduling sequence is illustrated in Fig.~\ref{fig:priority-scheduling} in Appendix~\ref{app:priority-scheduling}.
+
+\subsection{Batch Scheduler}
+
+The batch scheduler decides the order in which submitted jobs run.
+It is non-preemptive: each job runs to completion before the next one starts.
+
+Each job is a \texttt{Job} struct with four fields: an identifier, an argument vector, a priority, and a submission order.
+A larger priority number means higher priority.
+The submission order records when the user submitted the job.
+The scheduler uses it to break ties between jobs of equal priority, so the earlier job runs first.
+This makes the execution order deterministic for any given workload.
+
+Both schedulers expose the same interface: \texttt{init}, \texttt{enqueue}, \texttt{dequeue}, and \texttt{is\_empty}.
+This is our key design decision.
+The shell and the executor do not depend on the scheduling policy.
+To change the policy, the shell only selects a different queue.
+This lets us compare the two policies on identical workloads, with every other part of the system unchanged.
+
+The FIFO queue stores jobs in a fixed-size array and removes them in arrival order.
+Up to Sprint 3, the priority queue used a linear scan, so each removal took $O(n)$ time.
+
+Our Research Extension replaces the linear scan with a binary max-heap \cite{bheap}, stored in the same fixed-size array.
+Enqueue and dequeue both take $O(\log n)$ time, so a batch of $n$ jobs needs $O(n \log n)$ queue work instead of $O(n^2)$.
+The heap uses the same comparison rule as the linear scan: higher priority first, and earlier submission first on a tie.
+Every submission order is unique, so this rule is a total order, and the heap returns jobs in exactly the same order as the linear scan.
+We confirmed this on 2000 random queues of up to 128 jobs.
+The extension therefore changes the cost of ordering the jobs, not the order itself.
+The interface did not change, so \texttt{shell.c} needed no changes, and four unit tests cover the new heap.
+
+Both queues hold up to 128 jobs.
+Fixed-size arrays avoid dynamic memory allocation, and this limit covers our largest workload of 100 jobs.
+
+The Sprint 3 baseline did not use this scheduler.
+Its batch file lists one command per line, and the shell runs the lines in file order.
+Section~\ref{sec:methodology} describes how our experiment groups use the scheduler.
+
+\section{Methodology and Limitations}
+\label{sec:methodology}
+
+Our benchmark rig treats the shell as a black box.
+It feeds a batch file to the shell through standard input and measures each job from outside the shell.
+The shell source code contains no timing code.
+The same rig measures all three experiment groups, so the groups share one measurement method.
+
+\subsection{Benchmark Rig}
+
+The rig consists of Bash and Python scripts in the \texttt{benchmarks} directory.
+A workload generator writes one job per line, with a job identifier, a priority level, and a duration.
+A converter turns each workload into a batch file in one of three modes.
+In direct mode, each line runs a wrapper script, \texttt{job.sh}.
+In fifo and priority mode, each line submits the same wrapper call with its priority, and the last line is \texttt{run fifo} or \texttt{run priority}.
+The wrapper records a timestamp, sleeps for the job duration, records a second timestamp, and appends both values to a CSV log.
+The trial runner records the batch start time immediately before it launches the shell, and the batch end time after the shell exits.
+Analysis scripts then compute per-job and per-trial metrics from the raw logs.
+
+\subsection{Workloads}
+
+We use synthetic workloads of 10, 50, and 100 jobs.
+Each job has one of three priority levels: low, medium, or high, encoded as 1, 2, and 3.
+Each job sleeps for 0.1, 0.3, or 0.5 seconds, which models short, medium, and long jobs.
+We use sleep-based jobs because our research question concerns execution order, not the work a job performs.
+A fixed random seed makes every workload identical across trials and across experiment groups.
+We store the generated workloads as fixed files in the repository.
+
+\subsection{Metrics}
+
+All jobs in a batch arrive together.
+We therefore define the arrival time $A$ of every job as the batch start time.
+For job $i$ with start time $S_i$ and end time $E_i$, we compute the waiting time $W_i$ and the turnaround time $T_i$ as follows \cite{ostep}:
+\begin{equation}
+W_i = S_i - A, \qquad T_i = E_i - A
+\end{equation}
+We report the average waiting time and the average turnaround time over all jobs and for each priority level.
+We also report the total batch time and the completion order.
+Because $A$ is recorded before the shell starts, the measured waiting times include any work the shell performs before the first job runs.
+For the priority scheduler, this includes the cost of ordering jobs by priority.
+
+\subsection{Experimental Procedure}
+
+We compare three experiment groups.
+The \textit{baseline} group is the Sprint 3 base shell in direct mode.
+The \textit{fifo} group submits every job and runs the queue in FIFO order.
+The \textit{priority} group submits every job and runs the binary heap, which is our Research Extension.
+The fifo and priority groups use the same path through the shell, so they differ only in the scheduling policy.
+This is our main comparison.
+The baseline and fifo groups differ only in the submit path, so their comparison shows its cost.
+We added the fifo group in Sprint 4, after we saw that the baseline never used the scheduler.
+
+The independent variables are the experiment group and the number of jobs in the workload.
+The dependent variables are waiting time, turnaround time, and total batch time.
+The controlled variables are the workload files, the job durations, and the machine.
+We run each configuration for five trials and report the mean and the sample standard deviation.
+The rig discards the shell's standard output, since each job logs its own timestamps.
+We keep all raw logs in \texttt{benchmarks/trials}.
+
+\subsection{Environment}
+
+All trials run in a dedicated LXC container on a Proxmox VE host.
+The container runs Ubuntu 24.10 and shares the host kernel, version 6.8.12-4-pve.
+The host has an Intel Xeon E3-1230 v5 processor at 3.40~GHz with 4 cores and 8 hardware threads.
+The container is pinned to 4 logical CPUs, with no CPU quota, and sees 15~GiB of memory.
+We compile the shell with gcc 14.2.0 and run the analysis scripts with Python 3.12.7.
+We ran the baseline group in Sprint 3 with all other host services stopped.
+We ran the fifo and priority groups back to back on December 6, 2026, from commit \texttt{4779653}, without stopping host services.
+The one-minute load average stayed below 0.2 during these runs.
+
+\subsection{Measurement Overhead}
+
+Each job starts two \texttt{date} processes and one \texttt{sleep} process.
+This adds a few milliseconds to every job.
+The overhead is the same for every job and for all experiment groups.
+It therefore shifts the absolute values but does not bias the comparison between groups.
+
+\subsection{Theoretical Model}
+
+Because execution is sequential and deterministic, we can predict the waiting times exactly.
+The script \texttt{theory.py} runs each workload in FIFO order and in priority order with zero overhead.
+Each job runs for exactly its duration, and the next job starts when the previous one ends.
+The difference between a measured value and its predicted value is the cost of the shell and the operating system.
+
+\subsection{Limitations}
+
+Our study has six limitations.
+First, each job only sleeps and does not use the CPU.
+This isolates the effect of execution order, but it does not show how the schedulers behave when jobs compete for the processor.
+Second, all trials run on one machine.
+A preliminary run on a virtual machine showed about three times the per-job overhead of the container, so absolute values depend on the environment.
+Third, the container shares the host kernel.
+We stopped other host services for the baseline runs but not for the fifo and priority runs.
+We also cannot control kernel activity or CPU frequency scaling from inside the container.
+Fourth, all jobs in a batch arrive at the same time.
+We do not study jobs that arrive while the batch is running.
+Fifth, our largest workload has 100 jobs.
+The scheduler queue holds at most 128 jobs, so we do not test larger batches.
+Sixth, the smaller workloads are prefixes of the 100-job workload, so the three sizes are not independent samples.
+
+\subsection{AI-Assisted Development}
+
+Our team used ChatGPT and Claude to assist with system design, implementation, debugging, testing, and technical writing. These tools helped us understand UNIX process management, break complex development tasks into smaller steps, and identify relevant system calls. AI also assisted with code and script development, benchmark design, and the organization of technical explanations.
+
+However, AI-generated suggestions were not always reliable. Some responses assumed incorrect development environments, predicted incorrect command outputs, or proposed design changes that did not fit our existing architecture. These limitations required us to evaluate suggestions against the actual codebase and project requirements.
+
+To validate AI-assisted work, we used code reviews, compiler warnings, functional tests, regression tests, and memory analysis tools. Benchmark scripts were executed in the actual experimental environment, and their results were manually checked. Our experience demonstrated that AI can improve development efficiency, but reliable systems development still requires independent verification and a solid understanding of the underlying mechanisms.
+
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:comparison} shows all three groups side by side.
+All values are means over five trials.
+Every standard deviation is below 3 milliseconds, so the error bars in our figures are too small to see.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Baseline, FIFO, and priority groups side by side. Values are mean $\pm$ standard deviation over five trials.}
+\label{tab:comparison}
+\begin{tabular}{|c|l|c|c|c|c|c|c|}
+\hline
+Jobs & Group & Total (s) & Wait, high (s) & Wait, medium (s) & Wait, low (s) & Wait, all (s) & Overhead/job (ms) \\
+\hline
+10 & Baseline & 2.0518 $\pm$ 0.0009 & 0.9451 $\pm$ 0.0007 & 0.6131 $\pm$ 0.0002 & 1.1543 $\pm$ 0.0006 & 0.9956 $\pm$ 0.0006 & 5.18 $\pm$ 0.09 \\
+10 & FIFO & 2.0535 $\pm$ 0.0008 & 0.9459 $\pm$ 0.0005 & 0.6139 $\pm$ 0.0006 & 1.1553 $\pm$ 0.0006 & 0.9965 $\pm$ 0.0005 & 5.35 $\pm$ 0.08 \\
+10 & Priority & 2.0528 $\pm$ 0.0003 & 0.3735 $\pm$ 0.0002 & 1.1286 $\pm$ 0.0003 & 1.6912 $\pm$ 0.0003 & 0.9761 $\pm$ 0.0002 & 5.28 $\pm$ 0.03 \\
+\hline
+50 & Baseline & 14.2513 $\pm$ 0.0021 & 6.4426 $\pm$ 0.0012 & 6.6257 $\pm$ 0.0013 & 6.7665 $\pm$ 0.0013 & 6.6068 $\pm$ 0.0012 & 5.03 $\pm$ 0.04 \\
+50 & FIFO & 14.2647 $\pm$ 0.0018 & 6.4498 $\pm$ 0.0008 & 6.6331 $\pm$ 0.0009 & 6.7739 $\pm$ 0.0009 & 6.6141 $\pm$ 0.0009 & 5.29 $\pm$ 0.03 \\
+50 & Priority & 14.2657 $\pm$ 0.0027 & 2.2361 $\pm$ 0.0006 & 6.3891 $\pm$ 0.0014 & 11.0333 $\pm$ 0.0022 & 6.4829 $\pm$ 0.0013 & 5.31 $\pm$ 0.05 \\
+\hline
+100 & Baseline & 29.8999 $\pm$ 0.0021 & 14.2249 $\pm$ 0.0011 & 15.1438 $\pm$ 0.0012 & 13.6949 $\pm$ 0.0010 & 14.3257 $\pm$ 0.0011 & 5.00 $\pm$ 0.02 \\
+100 & FIFO & 29.9403 $\pm$ 0.0020 & 14.2466 $\pm$ 0.0017 & 15.1667 $\pm$ 0.0019 & 13.7161 $\pm$ 0.0017 & 14.3475 $\pm$ 0.0018 & 5.40 $\pm$ 0.02 \\
+100 & Priority & 29.9401 $\pm$ 0.0021 & 4.9294 $\pm$ 0.0013 & 14.1442 $\pm$ 0.0014 & 23.8281 $\pm$ 0.0017 & 13.9304 $\pm$ 0.0012 & 5.40 $\pm$ 0.02 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Waiting Time by Priority Level}
+
+Fig.~\ref{fig:wait-by-priority} compares the waiting time of each priority level for the 100-job workload.
+Under FIFO order, every level waits about half of the total batch time, because each level is spread through the batch.
+The priority scheduler cuts the waiting time of high-priority jobs from 14.25 to 4.93 seconds, a 65.4\% reduction.
+Low-priority jobs pay for this gain: their waiting time rises from 13.72 to 23.83 seconds, a 73.7\% increase.
+Medium-priority jobs change little, from 15.17 to 14.14 seconds.
+The average over all jobs falls by only 2.9\%, from 14.35 to 13.93 seconds.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=5cm,
+    ybar=3pt, bar width=10pt,
+    symbolic x coords={High, Medium, Low},
+    xtick={High, Medium, Low},
+    enlarge x limits=0.3,
+    ymin=0, ymax=28,
+    xlabel={Priority level},
+    ylabel={Average waiting time (s)},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=2},
+    nodes near coords, nodes near coords style={font=\tiny},
+    point meta=explicit symbolic,
+]
+\addplot[fill=gray!30, error bars/.cd, y dir=both, y explicit]
+    coordinates {(High,14.25) +- (0,0.0017) [14.25] (Medium,15.17) +- (0,0.0019) [15.17] (Low,13.72) +- (0,0.0017) [13.72]};
+\addplot[fill=black!70, error bars/.cd, y dir=both, y explicit]
+    coordinates {(High,4.93) +- (0,0.0013) [4.93] (Medium,14.14) +- (0,0.0014) [14.14] (Low,23.83) +- (0,0.0017) [23.83]};
+\legend{FIFO, Priority}
+\end{axis}
+\end{tikzpicture}
+\caption{Average waiting time by priority level for the 100-job workload. Error bars show one standard deviation and are smaller than 2~ms.}
+\label{fig:wait-by-priority}
+\end{figure}
+
+\subsection{Effect of Batch Size}
+
+Fig.~\ref{fig:relative-change} shows the change in waiting time, priority relative to FIFO, for each batch size.
+The gain for high-priority jobs stays between 60\% and 65\%.
+The penalty for low-priority jobs grows with the batch, from 46\% to 74\%.
+The overall average changes by only 2\% to 3\%.
+We leave the medium level out, because the 10-job workload has only one medium-priority job.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=5cm,
+    xmin=0, xmax=110,
+    xtick={10, 50, 100},
+    ymin=-80, ymax=90,
+    xlabel={Number of jobs},
+    ylabel={Change in waiting time (\%)},
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=3},
+    extra y ticks={0}, extra y tick style={grid=major},
+]
+\addplot[solid, mark=square*] coordinates {(10,-60.5) (50,-65.3) (100,-65.4)};
+\addplot[dashed, mark=o] coordinates {(10,46.4) (50,62.9) (100,73.7)};
+\addplot[dotted, mark=triangle*] coordinates {(10,-2.0) (50,-2.0) (100,-2.9)};
+\legend{High, Low, All jobs}
+\end{axis}
+\end{tikzpicture}
+\caption{Change in average waiting time under the priority scheduler, relative to the fifo group.}
+\label{fig:relative-change}
+\end{figure}
+
+\subsection{Total Batch Time and Overhead}
+
+The scheduling policy does not change the total batch time.
+For 100 jobs, the fifo and priority groups both finish in 29.94 seconds, and the difference is 0.2 milliseconds.
+The last column of Table~\ref{tab:comparison} shows the overhead per job.
+The fifo and priority groups differ by less than 0.1 milliseconds at every size.
+The fifo group costs 0.2 to 0.4 milliseconds more per job than the baseline.
+
+\section{Analysis and Discussion}
+\label{sec:analysis}
+
+\subsection{Research Question}
+
+Our results confirm both parts of our hypothesis.
+Priority scheduling does not make the batch faster.
+It shifts waiting time off high-priority jobs and onto low-priority jobs.
+
+\subsection{Why the Overall Average Barely Changes}
+
+The jobs run one at a time, so the total batch time is the sum of the job durations in any order.
+The average waiting time depends only on where the long jobs fall in the order.
+In our workloads, priority is nearly independent of job length.
+In the 100-job workload, low-priority jobs are slightly longer, 0.336 seconds on average against 0.273 seconds for the other two levels.
+The priority scheduler puts these jobs last, which acts like a weak form of shortest job first \cite{ostep}.
+This explains the small overall gain of 2\% to 3\%.
+It comes from the workload, not from the policy.
+
+\subsection{Measurement Against Theory}
+
+Our zero-overhead model predicts the same relative changes as our measurements.
+For example, it predicts $-3.0\%$ for the overall average at 100 jobs, and we measured $-2.9\%$.
+The absolute values differ by a fixed cost per job.
+A job at position $k$ waits for the overhead of the $k-1$ jobs before it, so the measured average should exceed the model by about $5.35 \cdot (n-1)/2$ milliseconds.
+This predicts 24, 131, and 265 milliseconds for 10, 50, and 100 jobs.
+We measured 26, 132, and 272 milliseconds for the fifo group, and nearly the same for the priority group.
+Execution order plus a fixed per-job cost therefore explains our data almost completely.
+
+\subsection{Cost of the Binary Heap}
+
+The heap brings no measurable gain at our scale.
+A 100-job batch needs at most about two thousand heap comparisons, which take microseconds, while each job costs about 5.3 milliseconds for process creation and timestamps.
+The heap also returns the same order as the linear scan, so it cannot change any waiting time.
+This negative result shows that process costs, not queue operations, dominate a user-space batch scheduler.
+
+\subsection{Baseline Against FIFO}
+
+The fifo group costs 0.2 to 0.4 milliseconds more per job than the baseline.
+Two causes are possible.
+The first is the submit path, which parses each job before the batch runs.
+The second is the host, which ran other services during the Sprint 4 runs.
+Our data cannot separate these causes.
+This difference does not affect our main comparison, because the fifo and priority groups ran back to back under the same conditions.
+
+\subsection{Starvation Risk}
+
+The low-priority penalty grows with the batch, because a low-priority job waits for all higher-priority work.
+In our study, every job arrives before execution starts, so every job eventually runs.
+If high-priority jobs kept arriving, low-priority jobs could wait without limit.
+Priority aging, which raises the priority of waiting jobs over time, is a known remedy \cite{ostep,starvation}.
+
+
+\section{Conclusion}
+We used our UNIX shell to compare FIFO and priority scheduling across workloads of 10, 50, and 100 jobs. Across all three workloads, high priority jobs started sooner on average under priority scheduling, while low priority jobs waited longer. In the largest batch, high priority jobs waited 65\% less on average and low priority jobs waited 74\% longer than under FIFO. Across all 100 jobs, average waiting time fell by only 3\%. Both policies completed the batch in nearly the same time, with a mean of 29.94 seconds under each policy.
+
+The penalty for low priority jobs grew with batch size. Compared with FIFO, their average wait under priority scheduling increased by 46\% in the smallest batch and 74\% in the largest. To extend this research, we could compare waiting and turnaround times under additional scheduling policies, such as shortest job first or lottery scheduling. We could also extend the shell to pause and resume jobs, which would let us compare these results with round robin and multilevel feedback queue scheduling.
+
+
+% Remove \nocite{*} when all citation keys are included.
+%Keys from the drafts
+  %ostep       OSTEP textbook (Arpaci-Dusseau), Version 1.10, 2023
+  %lottery     [1]  Waldspurger & Weihl, "Lottery Scheduling," OSDI '94
+  %ghost       [2]  Humphries et al., "ghOSt," SOSP '21
+  %bheap       [3]  R. Kota, bheap binary heap library (GitHub)
+  %tlpi        [7]  Kerrisk, The Linux Programming Interface
+  %apue        [9]  Stevens & Rago, Advanced Programming in the UNIX Environment
+  %schedext    [10] Corbet, "The extensible scheduler class," LWN.net
+
+%New keys
+  %bourne      [4]  Bourne, "UNIX Time-Sharing System: The UNIX Shell"
+  %bashexec    [5]  GNU Bash 5.3, execute_cmd.c
+  %forkexec    [6]  Köhntopp, "fork, exec, wait and exit," Percona Community Blog
+  %starvation  [8]  Stack Overflow, starving lower-priority work items
+  %borg        [11] Verma et al., "Large-scale cluster management at Google with Borg"
+  %linuxrt     [12] Linux kernel v6.12, kernel/sched/rt.c
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+
+\clearpage
+\onecolumn
+\appendices
+
+\section{Basic Command Execution}
+\label{app:basic-command}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.86\textheight,
+        keepaspectratio
+    ]{figures/diagram1_basic_command.png}
+    \caption{UML sequence diagram of basic command execution,
+    including process creation, error handling, and exit
+    status collection.}
+    \label{fig:basic-command}
+\end{figure}
+
+\clearpage
+
+\section{Multi-stage Pipeline Execution}
+\label{app:pipeline}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.86\textheight,
+        keepaspectratio
+    ]{figures/diagram2_pipeline_execution.png}
+    \caption{UML sequence diagram of multi-stage pipeline
+    execution, including file descriptor management,
+    output redirection, and failure recovery.}
+    \label{fig:pipeline}
+\end{figure}
+
+\clearpage
+
+\section{Binary Heap Priority Scheduling}
+\label{app:priority-scheduling}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.86\textheight,
+        keepaspectratio
+    ]{figures/diagram3_priority_batch_scheduling.png}
+    \caption{UML sequence diagram of binary max-heap
+    priority-based batch scheduling introduced in Sprint 4.}
+    \label{fig:priority-scheduling}
+\end{figure}
+
+\end{document}
+
