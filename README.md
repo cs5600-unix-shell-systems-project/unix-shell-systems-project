@@ -88,12 +88,26 @@ Shell History. All commands are captured in a vector; the mapping is viewable wi
 - Parker McKillop: exempt from Sprint 2 by instructor accommodation
 - Rowan Lowden: no longer on the team
 
+## Sprint 4 Deliverables
+- [Complete Codebase](/src/): base system plus the research extension, a binary-heap [priority scheduler](src/priority.c)
+  - [Tests](/tests/)
+  - [Live Demo Script](demo/scheduling_demo.py): runs the same jobs under the FIFO and priority policies
+- [Benchmark Results](/benchmarks/): scripts, raw output, and a [README](benchmarks/README.md) explaining how to reproduce the experiments
+  - [Summary Results](benchmarks/results/): baseline (Sprint 3) and FIFO and priority (Sprint 4) groups
+  - [Raw Trial Data](benchmarks/trials/)
+- [Final Paper](docs/final_paper.pdf)
+  - [LaTeX Source](docs/final_paper.tex) and [References](docs/references.bib)
+- [Cumulative AI Reflection](docs/ai-reflections.md#sprint-4---cumulative-ai-reflection)
+- [Updated System Diagrams](docs/architecture/sprint4/)
+- [Contribution Tracker](https://docs.google.com/spreadsheets/d/1VAaoLCXTdNVwtM9zk3o1P9Id3Qjeg_ShEKmaY1Y56eM/edit?usp=sharing)
+
 ## Sprint 3 Deliverables
 - [Base System](/src/)
 - [Benchmarks](/benchmarks/)
 - [AI Reflections](docs/ai-reflections.md)
 - [LaTeX Paper Source](docs/paper-draft.tex)
 - [Sprint 3 Draft](docs/paper-draft.pdf)
+
 ## Sprint 2 Deliverables
 
 - [Annotated Bibliography](docs/bibliography.md), with the Research Extension Update at the top

@@ -5,7 +5,7 @@
 
 % ---------------------------------------------------------------- Textbook
 
-% course textbook, not in docs/bibliography.md
+% New: course textbook, not in docs/bibliography.md
 @book{ostep,
   author    = {Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau},
   title     = {Operating Systems: Three Easy Pieces},
@@ -22,7 +22,7 @@
   author    = {C. A. Waldspurger and W. E. Weihl},
   title     = {Lottery Scheduling: Flexible Proportional-Share Resource Management},
   booktitle = {Proceedings of the First {USENIX} Symposium on Operating Systems Design and Implementation ({OSDI} '94)},
-  year      = {1994},
+  year      = {1994}, pages = {1--11},
   url       = {https://www.usenix.org/conference/osdi-94/lottery-scheduling-flexible-proportional-share-resource-management}
 }
 
@@ -67,7 +67,7 @@
   title     = {The {Linux} Programming Interface: A {Linux} and {UNIX} System Programming Handbook},
   publisher = {No Starch Press},
   year      = {2010},
-  note      = {Chapters 24--27},
+  note = {Chapters 5, 24--27, and 44},
   url       = {https://www.nostarch.com/tlpi}
 }
 
@@ -78,7 +78,7 @@
   edition   = {Third},
   publisher = {Addison-Wesley},
   year      = {2013},
-  note      = {Chapters 8 and 9},
+  note = {Chapters 3, 8, 9, and 15},
   url       = {https://www.pearson.com/en-us/subject-catalog/p/advanced-programming-in-the-unix-environment/P200000000628}
 }
 
@@ -114,36 +114,26 @@
   url          = {https://stackoverflow.com/questions/42098351/how-to-avoid-starving-out-lower-priorly-work-item-sources}
 }
 
-% overwriting stdout output in place
-@misc{overwritestdout,
-  author       = {{Scott}},
-  title        = {How to overwrite stdout in {C}},
-  howpublished = {Stack Overflow},
-  year         = {2009},
-  note         = {Posted Mar. 18, 2009},
-  url          = {https://stackoverflow.com/questions/656504/how-to-overwrite-stdout-in-c}
-}
-
 % ---------------------------------------------------------------- Source code
 
 % [3]
 @misc{bheap,
-  author       = {R. Kota},
+  author       = {Ryota Kota},
   title        = {bheap: Binary heap library written in {C}},
   howpublished = {GitHub repository},
-  year         = {2018},
-  note         = {\texttt{bheap\_push} and \texttt{bheap\_pop} in \texttt{bheap.c}},
-  url          = {https://github.com/octarect/bheap/blob/master/bheap.c}
+  year         = {2016},
+  note         = {\texttt{bheap\_push} and \texttt{bheap\_pop} in \texttt{bheap.c}, commit fe6c565},
+  url          = {https://github.com/octarect/bheap/blob/fe6c565/bheap.c}
 }
 
 % [5]
 @misc{bashexec,
   author       = {{GNU Bash Project}},
   title        = {{GNU Bash} 5.3: \texttt{execute\_cmd.c}},
-  howpublished = {GNU Bash source repository},
+  howpublished = {GNU Bash 5.3 source code, archived by Fossies},
   year         = {2025},
-  note         = {\texttt{execute\_disk\_command()} and \texttt{shell\_execve()}, commit b8c60bc},
-  url          = {https://gitea.psi.ch/pmodules/bash/src/commit/b8c60bc9ca365f8261fa97900b6fa939f6ebc303/execute_cmd.c}
+  note         = {\texttt{execute\_disk\_command()} and \texttt{shell\_execve()}},
+  url          = {https://fossies.org/linux/misc/bash-5.3.tar.gz/bash-5.3/execute_cmd.c}
 }
 
 % [12]
@@ -156,47 +146,10 @@
   url          = {https://github.com/torvalds/linux/blob/v6.12/kernel/sched/rt.c}
 }
 
-% ---------------------------------------------------------------- Tutorials
-
-% dynamic array reference for command history (src/history.c)
-@misc{gfgdynarray,
-  author       = {{GeeksforGeeks}},
-  title        = {Dynamic Array in {C}},
-  howpublished = {GeeksforGeeks},
-  year         = {2026},
-  note         = {Last updated Sep. 22, 2026},
-  url          = {https://www.geeksforgeeks.org/c/dynamic-array-in-c/}
-}
-
-% dynamic array reference for command history (src/history.c)
-@misc{mediumdynarray,
-  author       = {S. Arshid},
-  title        = {Dynamic Arrays in {C}: An Implementation Guide},
-  howpublished = {Medium},
-  year         = {2023},
-  note         = {Posted May 4, 2023},
-  url          = {https://medium.com/@sohaib.arshid101/dynamic-arrays-in-c-an-implementation-guide-4a959de94332}
-}
-
-% considered for history navigation, not used (raw mode is too large a change to input handling)
-@misc{kiloraw,
-  author       = {{snaptoken}},
-  title        = {Build Your Own Text Editor: Entering Raw Mode},
-  howpublished = {viewsourcecode.org},
-  year         = {n.d.},
-  note         = {Tutorial version 1.0.0beta11},
-  url          = {https://viewsourcecode.org/snaptoken/kilo/02.enteringRawMode.html}
-}
-
-% ---------------------------------------------------------------- Documentation
-
-% considered for history navigation, not used (readline would mean reworking command handling)
-@misc{readline,
-  author       = {B. Fox and C. Ramey},
-  title        = {{GNU} Readline Library},
-  howpublished = {Free Software Foundation},
-  edition      = {2.0},
-  year         = {1994},
-  note         = {Ch. 2, ``Programming with GNU Readline.'' Edition 2.0, July 1994},
-  url          = {https://web.mit.edu/gnu/doc/html/rlman_2.html}
+@misc{projectrepo,
+    author = {Guo, Zihan and McKillop, Parker and Qiu, Changming},
+    title = {{UNIX Shell with Priority-Based Batch Scheduling}},
+    howpublished = {GitHub repository},
+    year = {2026},
+    url = {https://github.com/cs5600-unix-shell-systems-project/unix-shell-systems-project}
 }
