@@ -93,7 +93,7 @@ Shell History. All commands are captured in a vector; the mapping is viewable wi
 - [Benchmark Results](/benchmarks/)
     - [README](benchmarks/README.md)
 - [Final Paper](docs/paper-final.pdf)
-  - [LaTeX Source](docs/paper-finaltex)
+  - [LaTeX Source](docs/paper-final.tex)
   - [References](docs/references.bib)
 - [Cumulative AI Reflection](docs/ai-reflections.md)
 - [Updated System Diagrams](docs/architecture/sprint4/)
