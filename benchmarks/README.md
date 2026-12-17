@@ -9,13 +9,14 @@ It feeds a batch file to the shell and measures each job from outside.
 | File | Purpose |
 |---|---|
 | `generate_workload.py` | Generates a workload file. Each line is `id priority sleep duration`. The random seed is fixed to 42. |
-| `make_batch.py` | Converts a workload file into a batch file that the base shell can run. |
+| `make_batch.py` | Converts a workload file into a batch file. The mode is `direct`, `fifo`, or `priority`. |
 | `job.sh` | A test job. It sleeps for the given duration and logs its own start and end time. |
 | `run_trial.sh` | Runs one trial and saves the raw data. |
-| `run_all.sh` | Runs all workload sizes, 5 trials each. |
+| `run_all.sh` | Runs all workload sizes, 5 trials each, for one experiment group. |
 | `analyze_trial.py` | Computes the metrics of one trial. |
 | `summarize.py` | Combines all trials into a summary table with mean, std, min, and max. |
 | `make_table.py` | Turns the summary into a LaTeX table for the paper. |
+| `compare_table.py` | Puts the three groups side by side in one LaTeX table. |
 | `workloads/` | Fixed workload files with 10, 50, and 100 jobs. |
 | `trials/` | Raw data. Two CSV files per trial. |
 | `results/` | Summary tables. |
@@ -30,27 +31,39 @@ Run all commands from the repository root.
 make
 ```
 
-2. Run all trials. This takes about 4 minutes.
+2. Run all trials for one group. Each group takes about 4 minutes.
+The group is `baseline`, `fifo`, or `priority`. See Experiment Groups below.
 
 ```bash
-benchmarks/run_all.sh
+benchmarks/run_all.sh priority
 ```
 
-3. Compute the summary:
+The script stops if the group already has raw data in `trials/`.
+This protects the official data from being overwritten.
+
+3. Compute the summary of the group:
 
 ```bash
-python3 benchmarks/summarize.py baseline
+python3 benchmarks/summarize.py priority
 ```
 
-The summary is written to `benchmarks/results/baseline_summary.csv`.
+The summary is written to `benchmarks/results/priority_summary.csv`.
 
-4. Make the LaTeX table for the paper:
+4. Make the LaTeX table of the group:
 
 ```bash
-python3 benchmarks/make_table.py baseline
+python3 benchmarks/make_table.py priority
 ```
 
-The table is written to `benchmarks/results/baseline_table.tex`.
+The table is written to `benchmarks/results/priority_table.tex`.
+
+5. After all three groups have a summary, make the comparison table:
+
+```bash
+python3 benchmarks/compare_table.py
+```
+
+The table is written to `benchmarks/results/comparison_table.tex`.
 
 To look at one trial only:
 
@@ -75,9 +88,21 @@ The arrival time is the batch start time.
 We report each metric for all jobs and for each priority level.
 Priority 3 is high, 2 is medium, and 1 is low.
 
+## Experiment Groups
+
+| Group | Batch mode | What the shell does |
+|---|---|---|
+| `baseline` | `direct` | Sprint 3 base shell. Each job is a plain batch line. The shell runs the lines in file order. |
+| `fifo` | `fifo` | Each job is a `submit` line. The last line is `run fifo`. The shell queues the jobs and runs them in FIFO order. |
+| `priority` | `priority` | Each job is a `submit` line. The last line is `run priority`. The shell runs the jobs from a binary max-heap. This is the Research Extension. |
+
+The main comparison is `fifo` against `priority`.
+Both groups use the same path through the shell. Only the scheduling policy differs.
+The comparison of `baseline` against `fifo` shows the cost of the submit path itself.
+
 ## Experiment Design
 
-- Independent variable: the number of jobs. We use 10, 50, and 100.
+- Independent variables: the experiment group, and the number of jobs. We use 10, 50, and 100 jobs.
 - Dependent variables: waiting time, turnaround time, and total batch time.
 - Controlled variables: the same workload files, the same job durations, the same machine.
 - Trials: 5 per workload size. We report the mean and the sample standard deviation.
@@ -134,6 +159,6 @@ See `results/baseline_run_info.txt` for the exact run conditions.
 
 ## Sprint 4
 
-The same rig will measure the priority scheduler.
-Trial names use the prefix `baseline_` for the base shell.
-The extension will use the prefix `priority_`.
+The same rig, on the same LXC container, measures the `fifo` and `priority` groups.
+Trial names use the group name as the prefix.
+Each group writes its run conditions to `results/<group>_run_info.txt`.

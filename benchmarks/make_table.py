@@ -58,6 +58,13 @@ def main():
     if prefix == "baseline":
         lines.append("\\caption{Baseline results for the base shell, which runs jobs in FIFO order. "
                      "Values are mean $\\pm$ standard deviation over five trials.}")
+    elif prefix == "fifo":
+        lines.append("\\caption{Results for the FIFO group. Jobs go through submit and run fifo. "
+                     "Values are mean $\\pm$ standard deviation over five trials.}")
+    elif prefix == "priority":
+        lines.append("\\caption{Results for the priority group, the Research Extension. "
+                     "Jobs go through submit and run priority. "
+                     "Values are mean $\\pm$ standard deviation over five trials.}")
     else:
         lines.append("\\caption{Results for the " + prefix + " group. "
                      "Values are mean $\\pm$ standard deviation over five trials.}")
