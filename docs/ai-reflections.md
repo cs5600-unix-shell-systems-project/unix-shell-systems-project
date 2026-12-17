@@ -72,7 +72,7 @@ If I started again, I would ask AI much earlier to explain what each experiment 
 
 My main lesson is that AI makes me faster, but only my own understanding makes the work correct. I can only defend code and results that I can explain without the tool.
 
-# Parker McKillop
+## Parker McKillop
 
 To begin, in sprint 4 I used claude opus 5.5 to generate the python demo script; to save typing time in the presentation I had it build a small demo that runs the shell and types into stdin, getting raw output from the shell. It's simple, but it submits and runs echo 1, 2, and 3, for the fifo policy, it then submits them for the priority policy with matching priorities, having the jobs resolve in the reverse order of the fifo run. Additionally, I used claude for grammar checks and to help me resolve awkward wording during section rewrites this sprint.
 
